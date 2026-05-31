@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="h-full bg-slate-900">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2B工程销售五维状态机与商机智能分析系统（GLM版）</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="h-full text-slate-100 font-sans antialiased overflow-hidden flex flex-col">
+
+    <!-- 顶部导航栏 -->
+    <header class="bg-slate-950 border-b border-slate-800 px-6 py-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="p-2 bg-sky-500/10 rounded-lg text-sky-400 border border-sky-500/20">
+                <i data-lucide="shield-alert" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold text-white tracking-wide">B2B工程销售五维状态机分析系统</h1>
+                <p class="text-xs text-slate-400">基于“行为信号提取”而非直觉猜测的商机风控与AI高情商助推器</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center space-x-3">
+            <!-- API Key 设置折叠面板按钮 -->
+            <button onclick="toggleApiKeyModal()" class="flex items-center space-x-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 rounded-md border border-slate-700 transition">
+                <i data-lucide="key" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span id="apiKeyBtnText">设置 GLM API Key</span>
+            </button>
+            <span class="text-xs bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-md text-slate-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                本地状态机引擎：运行中
+            </span>
+        </div>
+    </header>
+
+    <!-- API Key 配置浮层 -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-md w-full shadow-2xl space-y-4">
+            <div class="flex justify-between items-start">
+                <div class="flex items-center space-x-2 text-amber-400">
+                    <i data-lucide="key-round" class="w-5 h-5"></i>
+                    <h3 class="font-bold text-white">设置 GLM API 密钥</h3>
+                </div>
+                <button onclick="toggleApiKeyModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-400">
+                本系统可完全在本地离线进行状态机分值计算。若需要调用 **GLM-4.7-Flash AI 销售总监** 自动生成微信聊天记录的深度剖析与防白嫖回复话术，请在下方填入智谱 API Key（永久免费，注册即得：open.bigmodel.cn）。
+            </p>
+            <div class="space-y-1.5">
+                <label class="text-xs text-slate-300">GLM API Key（智谱开放平台）</label>
+                <input id="apiKeyInput" type="password" placeholder="填入智谱 API Key: xxxxxxxx.xxxxxxxx" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500">
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button onclick="toggleApiKeyModal()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs rounded text-slate-300">取消</button>
+                <button onclick="saveApiKey()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-xs rounded text-white font-medium">确认保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自定义通知弹窗 -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-800 border-l-4 border-sky-500 text-slate-200 px-4 py-3 rounded shadow-xl flex items-center space-x-2 min-w-[300px]">
+        <i id="toastIcon" data-lucide="info" class="w-5 h-5 text-sky-400"></i>
+        <span id="toastMessage" class="text-sm font-medium"></span>
+    </div>
+
+    <!-- 主体布局 -->
+    <div class="flex-1 flex overflow-hidden">
+        
+        <!-- 左侧：输入与特征提取区 -->
+        <div class="w-5/12 border-r border-slate-800 flex flex-col bg-slate-900/50 overflow-y-auto">
+            
+            <!-- 行业场景快速模板 -->
+            <div class="p-4 bg-slate-950/40 border-b border-slate-800 shrink-0">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="text-xs font-semibold text-sky-400 tracking-wider uppercase flex items-center gap-1.5">
+                        <i data-lucide="layout" class="w-3.5 h-3.5"></i> 极速体验：载入工程项目微信群聊样本
+                    </label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="loadTemplate('high_intent')" class="text-left p-2.5 bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 hover:border-slate-600 rounded-lg transition group">
+                        <div class="text-xs font-bold text-emerald-400 flex items-center justify-between">
+                            <span>1. 某写字楼智能照明项目</span>
+                            <span class="text-[10px] bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">意向极强</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-1 line-clamp-1 group-hover:text-slate-300">主动问质保、拉高管进群、核对施工节点</p>
+                    </button>
+                    <button onclick="loadTemplate('bait_intent')" class="text-left p-2.5 bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 hover:border-slate-600 rounded-lg transition group">
+                        <div class="text-xs font-bold text-rose-400 flex items-center justify-between">
+                            <span>2. 某星级酒店弱电智能化</span>
+                            <span class="text-[10px] bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20">高危白嫖</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-1 line-clamp-1 group-hover:text-slate-300">疯狂索要深化图纸、价格极度敏感、拖延会面</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 聊天记录输入 -->
+            <div class="p-4 border-b border-slate-800 flex flex-col space-y-2 shrink-0">
+                <label class="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                    <span class="flex items-center gap-1.5"><i data-lucide="message-square-code" class="w-3.5 h-3.5 text-sky-400"></i> 粘贴微信聊天记录</span>
+                    <span class="text-[10px] text-slate-500">支持直接粘贴含有发言人、时间的微信导出记录</span>
+                </label>
+                <textarea id="chatInput" rows="7" placeholder="例如：
+项目经理-张工 14:32
+陈总，上次那个智能照明方案我们领导看了，觉得控制模块的设计挺新颖。
+陈总 14:34
+张工，客气了。咱们这个模块可以实现无级调光和场景联动。
+项目经理-张工 14:35
+好。那关于售后服务和五年质保，你们有书面的承诺函吗？另外交期能不能压缩到两周？" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-sky-500 font-mono resize-none"></textarea>
+            </div>
+
+            <!-- 信号提取控制台 -->
+            <div class="p-4 space-y-4 flex-1">
+                <div>
+                    <h3 class="text-xs font-bold text-sky-400 tracking-wider uppercase mb-3 flex items-center gap-1.5">
+                        <i data-lucide="sliders" class="w-4 h-4"></i> 销售信号状态提取与量化标记
+                    </h3>
+                    <p class="text-[11px] text-slate-400 mb-4">状态机通过识别以下具体微信行为触发评分更新。您可以直接手动微调提取结果：</p>
+                </div>
+
+                <!-- 信号类型分类 -->
+                <div class="space-y-4">
+                    <!-- 意向信号 (想不想买) -->
+                    <div class="bg-slate-950/40 border border-slate-800/80 rounded-lg p-3 space-y-2.5">
+                        <div class="text-xs font-semibold text-emerald-400 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            意向度与紧迫度信号 (Desire & Urgency)
+                        </div>
+                        <div class="grid grid-cols-1 gap-2">
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_cases" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <div>
+                                    <span class="font-medium">主动索取行业案例/业绩证明</span> <span class="text-emerald-500 font-bold">+25</span>
+                                    <p class="text-[10px] text-slate-500">如：“你们做过类似档次的五星级酒店/写字楼吗？发几个参考”</p>
+                                </div>
+                            </label>
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_warranty" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <div>
+                                    <span class="font-medium">主动落实售后/质保/合规资质</span> <span class="text-emerald-500 font-bold">+30</span>
+                                    <p class="text-[10px] text-slate-500">如：“质保是几年？售后响应时间是多少？有相关检测报告吗？”</p>
+                                </div>
+                            </label>
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_design" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <div>
+                                    <span class="font-medium">要求出具定制技术设计/系统图</span> <span class="text-emerald-500 font-bold">+50</span>
+                                    <p class="text-[10px] text-slate-500">如：“能否根据我们的强弱电图纸，出一个专用的智能控制箱系统图？”</p>
+                                </div>
+                            </label>
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_leadtime" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <div>
+                                    <span class="font-medium">主动卡控交货周期/排产工期</span> <span class="text-emerald-500 font-bold">+35</span>
+                                    <p class="text-[10px] text-slate-500">如：“如果下周定，这个双色温控制器出厂最快要几天？能赶上现场吊顶？”</p>
+                                </div>
+                            </label>
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_terms" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <div>
+                                    <span class="font-medium">盘问核心付款方式/账期比例</span> <span class="text-emerald-500 font-bold">+50</span>
+                                    <p class="text-[10px] text-slate-500">如：“付款能不能做预付30%，货到工地付到85%，剩下15%作为质保金？”</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 决策与推进信号 -->
+                    <div class="bg-slate-950/40 border border-slate-800/80 rounded-lg p-3 space-y-2.5">
+                        <div class="text-xs font-semibold text-sky-400 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                            决策权与推进度信号 (Authority & Progress)
+                        </div>
+                        <div class="grid grid-cols-1 gap-2">
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_boss" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <div>
+                                    <span class="font-medium">主动拉决策高管/副总进群</span> <span class="text-emerald-500 font-bold">+60</span>
+                                    <p class="text-[10px] text-slate-500">如：“我拉一下我们负责工程的王总，你们在群里直接对一下方案”</p>
+                                </div>
+                            </label>
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_survey" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <div>
+                                    <span class="font-medium">落实具体现场勘查/管线交底</span> <span class="text-emerald-500 font-bold">+40</span>
+                                    <p class="text-[10px] text-slate-500">安排并完成了实质性的现场核准与定位交底</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 风险与拖延信号 (红旗) -->
+                    <div class="bg-slate-950/40 border border-slate-800/80 rounded-lg p-3 space-y-2.5">
+                        <div class="text-xs font-semibold text-rose-400 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                            拖延、白嫖与高危红旗 (Risk & Red Flags)
+                        </div>
+                        <div class="grid grid-cols-1 gap-2">
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_stalled" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-rose-500 bg-slate-900 focus:ring-rose-500">
+                                <div>
+                                    <span class="font-medium text-rose-300">连续三次无反馈/强制说“再看看”</span> <span class="text-rose-500 font-bold">+40 风险</span>
+                                    <p class="text-[10px] text-slate-500">多次跟进无实质答复，采用推脱性词汇拖延博弈</p>
+                                </div>
+                            </label>
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_nobudget" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-rose-500 bg-slate-900 focus:ring-rose-500">
+                                <div>
+                                    <span class="font-medium text-rose-300">绝口不提预算/强索免费深化图纸</span> <span class="text-rose-500 font-bold">+50 风险</span>
+                                    <p class="text-[10px] text-slate-500">白嫖高危。只要完整点位配线和图纸，绝不披露采购概算与合同级别</p>
+                                </div>
+                            </label>
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_noboss" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-rose-500 bg-slate-900 focus:ring-rose-500">
+                                <div>
+                                    <span class="font-medium text-rose-300">隔离决策层/一直称领导没定</span> <span class="text-rose-500 font-bold">+35 风险</span>
+                                    <p class="text-[10px] text-slate-500">边缘对接人遮蔽决策层，无法建立核心对齐，大概率沦为陪聊</p>
+                                </div>
+                            </label>
+                            <label class="flex items-start space-x-2 text-xs text-slate-300 cursor-pointer hover:text-white">
+                                <input type="checkbox" id="sig_ghosted" onchange="calculateScores()" class="mt-0.5 rounded border-slate-700 text-rose-500 bg-slate-900 focus:ring-rose-500">
+                                <div>
+                                    <span class="font-medium text-rose-300">关键推进期内突然长期失联</span> <span class="text-rose-500 font-bold">+45 风险</span>
+                                    <p class="text-[10px] text-slate-500">项目疑似发生人事清洗、预算流产、或同行低价控标锁定</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分析决策动作区 (固定在左侧底部) -->
+            <div class="p-4 bg-slate-950 border-t border-slate-800 sticky bottom-0 flex space-x-3 shrink-0">
+                <button onclick="runLocalEngine()" class="flex-1 py-3 px-4 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-200 rounded-lg text-xs font-semibold tracking-wide flex items-center justify-center space-x-2 transition">
+                    <i data-lucide="calculator" class="w-4 h-4 text-sky-400"></i>
+                    <span>运行本地规则解析</span>
+                </button>
+                <button onclick="triggerAiDirector()" class="flex-1 py-3 px-4 bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white rounded-lg text-xs font-bold tracking-wide flex items-center justify-center space-x-2 shadow-lg shadow-sky-500/10 hover:shadow-sky-500/20 active:scale-98 transition duration-150">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-300 animate-pulse"></i>
+                    <span>AI 销售总监诊断</span>
+                </button>
+            </div>
+
+        </div>
+
+        <!-- 右侧：五维雷达诊断与AI报告区 -->
+        <div class="w-7/12 flex flex-col bg-slate-950 overflow-y-auto">
+            
+            <!-- 仪表盘顶层 -->
+            <div class="p-6 border-b border-slate-900 space-y-6">
+                
+                <!-- 头部诊断概览 -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-400 tracking-wider uppercase">📊 项目博弈态势仪表盘</h2>
+                        <p class="text-xs text-slate-500 mt-1">本地信号计算引擎根据底层逻辑权重生成的多维态势</p>
+                    </div>
+                    <!-- 综合判定标签 -->
+                    <div id="finalDecisionBadge" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-800 border border-slate-700 text-slate-300 flex items-center gap-1.5">
+                        <i data-lucide="circle-dot" class="w-4 h-4"></i>
+                        <span>等待提取信号...</span>
+                    </div>
+                </div>
+
+                <!-- 五维状态机可视化 -->
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <!-- 维度：想不想买 -->
+                    <div class="bg-slate-900/60 border border-slate-800/80 p-3.5 rounded-xl flex flex-col justify-between space-y-3">
+                        <div class="flex justify-between items-start">
+                            <span class="text-slate-400 text-xs font-medium">意向度</span>
+                            <span class="text-[10px] text-emerald-400 font-mono">想不想买</span>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-black text-white font-mono" id="score_desire">10%</div>
+                            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                                <div id="bar_desire" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 10%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 维度：急不急 -->
+                    <div class="bg-slate-900/60 border border-slate-800/80 p-3.5 rounded-xl flex flex-col justify-between space-y-3">
+                        <div class="flex justify-between items-start">
+                            <span class="text-slate-400 text-xs font-medium">紧迫度</span>
+                            <span class="text-[10px] text-sky-400 font-mono">急不急</span>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-black text-white font-mono" id="score_urgency">10%</div>
+                            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                                <div id="bar_urgency" class="bg-sky-500 h-full rounded-full transition-all duration-500" style="width: 10%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 维度：能不能拍板 -->
+                    <div class="bg-slate-900/60 border border-slate-800/80 p-3.5 rounded-xl flex flex-col justify-between space-y-3">
+                        <div class="flex justify-between items-start">
+                            <span class="text-slate-400 text-xs font-medium">决策权</span>
+                            <span class="text-[10px] text-indigo-400 font-mono">能不能拍板</span>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-black text-white font-mono" id="score_authority">10%</div>
+                            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                                <div id="bar_authority" class="bg-indigo-500 h-full rounded-full transition-all duration-500" style="width: 10%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 维度：推进度 -->
+                    <div class="bg-slate-900/60 border border-slate-800/80 p-3.5 rounded-xl flex flex-col justify-between space-y-3">
+                        <div class="flex justify-between items-start">
+                            <span class="text-slate-400 text-xs font-medium">推进度</span>
+                            <span class="text-[10px] text-violet-400 font-mono">是否在前进</span>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-black text-white font-mono" id="score_progress">10%</div>
+                            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                                <div id="bar_progress" class="bg-violet-500 h-full rounded-full transition-all duration-500" style="width: 10%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 维度：风险被吊 -->
+                    <div class="bg-slate-900/60 border border-slate-800/80 p-3.5 rounded-xl flex flex-col justify-between space-y-3">
+                        <div class="flex justify-between items-start">
+                            <span class="text-slate-400 text-xs font-medium">风险度</span>
+                            <span class="text-[10px] text-rose-400 font-mono">是否被白嫖</span>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-black text-white font-mono" id="score_risk">0%</div>
+                            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                                <div id="bar_risk" class="bg-rose-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 报价闸门 & 销售红旗看板 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    
+                    <!-- 报价闸门 (MEDDPICC) -->
+                    <div class="bg-slate-900/40 border border-slate-800 p-4 rounded-xl space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-850 pb-2">
+                            <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                                <i data-lucide="lock" class="w-4 h-4 text-amber-500" id="gateLockIcon"></i> 报价前置拦截闸门 (MEDDPICC)
+                            </span>
+                            <span id="gateStatusText" class="text-[11px] px-2 py-0.5 rounded font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                                🚨 强制拦截报价
+                            </span>
+                        </div>
+                        <p class="text-[10px] text-slate-400">只有五个商业要素全部探明并勾选，闸门才会解锁：</p>
+                        <div class="grid grid-cols-1 gap-1.5 pt-1">
+                            <label class="flex items-center space-x-2 text-xs text-slate-400 hover:text-slate-200 cursor-pointer">
+                                <input type="checkbox" id="gate_demand" onchange="calculateScores()" class="rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <span>1. 痛点及方案已核验对齐 (Demand)</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-xs text-slate-400 hover:text-slate-200 cursor-pointer">
+                                <input type="checkbox" id="gate_budget" onchange="calculateScores()" class="rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <span>2. 项目预算等级已探明 (Budget)</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-xs text-slate-400 hover:text-slate-200 cursor-pointer">
+                                <input type="checkbox" id="gate_exists" onchange="calculateScores()" class="rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <span>3. 工程确立存在，处于真实采购期 (Exists)</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-xs text-slate-400 hover:text-slate-200 cursor-pointer">
+                                <input type="checkbox" id="gate_competitor" onchange="calculateScores()" class="rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <span>4. 竞争博弈格局已查清 (Competitor)</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-xs text-slate-400 hover:text-slate-200 cursor-pointer">
+                                <input type="checkbox" id="gate_decision" onchange="calculateScores()" class="rounded border-slate-700 text-sky-500 bg-slate-900 focus:ring-sky-500">
+                                <span>5. 决策路径/拍板人已探明 (Decision-maker)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 高危红旗警报系统 -->
+                    <div class="bg-slate-900/40 border border-slate-800 p-4 rounded-xl flex flex-col justify-between">
+                        <div class="flex justify-between items-center border-b border-slate-850 pb-2">
+                            <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                                <i data-lucide="flag" class="w-4 h-4 text-rose-500"></i> 红旗风控防御警报
+                            </span>
+                            <span id="flagStatusText" class="text-[11px] px-2 py-0.5 rounded font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                安全
+                            </span>
+                        </div>
+                        <div class="flex-1 flex flex-col justify-center space-y-2 py-3" id="flagMessageContainer">
+                            <div class="text-xs text-slate-500 text-center py-4 flex flex-col items-center justify-center space-y-1">
+                                <i data-lucide="shield" class="w-8 h-8 text-slate-700"></i>
+                                <span>暂无红旗风险事件触发</span>
+                            </div>
+                        </div>
+                        <div class="text-[10px] text-slate-500 border-t border-slate-850/60 pt-2 flex justify-between">
+                            <span>高危警报阈值：分值 > 50%</span>
+                            <span>红旗行为拦截策略：自动阻断</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- AI 决策分析输出区 -->
+            <div class="flex-1 p-6 flex flex-col min-h-[400px]">
+                
+                <div class="flex justify-between items-center mb-4 shrink-0">
+                    <h3 class="text-sm font-bold text-slate-200 flex items-center gap-1.5">
+                        <i data-lucide="brain-circuit" class="w-5 h-5 text-sky-400 animate-pulse"></i> AI 销售总监深度会诊意见书
+                    </h3>
+                    <div class="flex space-x-2">
+                        <button onclick="copyToClipboard('aiAnalysisOutput')" class="p-1.5 text-slate-400 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 rounded transition" title="复制内容">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 诊断内容渲染 -->
+                <div class="flex-1 bg-slate-900/40 border border-slate-800 rounded-xl p-5 overflow-y-auto relative min-h-[300px]">
+                    
+                    <!-- 初始状态提示 -->
+                    <div id="aiPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-8 space-y-4">
+                        <div class="p-4 bg-sky-500/5 rounded-full text-sky-400/80 border border-sky-500/10">
+                            <i data-lucide="sparkles" class="w-10 h-10 animate-pulse"></i>
+                        </div>
+                        <div class="max-w-md">
+                            <h4 class="text-slate-300 font-bold text-sm mb-1">等待诊断输入</h4>
+                            <p class="text-xs text-slate-500 leading-relaxed">
+                                您可以直接粘贴微信聊天历史记录，或通过左侧快速微调商机信号。
+                                点击底部的 <strong class="text-sky-400">“AI 销售总监诊断”</strong>，大模型将为您自动提取信号并生成高级攻防博弈话术。
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 加载状态 -->
+                    <div id="aiLoading" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center bg-slate-950/80 z-10 space-y-4">
+                        <div class="relative">
+                            <div class="w-12 h-12 border-4 border-sky-500/20 border-t-sky-500 rounded-full animate-spin"></div>
+                            <i data-lucide="brain" class="w-6 h-6 text-sky-400 absolute inset-0 m-auto animate-pulse"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-slate-200 font-bold text-sm">AI 销售总监正在拆解局势...</h4>
+                            <p class="text-xs text-slate-500 mt-1" id="loadingStage">正在读取销售信号 & 运行状态机权重模型...</p>
+                        </div>
+                    </div>
+
+                    <!-- 诊断结果展示 -->
+                    <div id="aiAnalysisOutput" class="hidden text-xs text-slate-300 space-y-6 font-sans select-text">
+                        <!-- 由 JavaScript 动态生成或 AI 填充 -->
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- JavaScript 交互与算法控制 -->
+    <script>
+        // 全局变量
+        let apiKey = "";
+        
+        // 预设模板
+        const templates = {
+            high_intent: {
+                text: `项目经理-张工 14:32\n陈总，上次那个智能照明方案我们领导看了，觉得控制模块的设计挺新颖。\n陈总 14:34\n张工，客气了。咱们这个模块可以实现无级调光和场景联动，特别契合你们写字楼的节能目标。\n项目经理-张工 14:35\n好。那关于售后服务和五年质保，你们有书面的承诺函吗？另外交期能不能压缩到两周？\n陈总 14:38\n没问题，我们工厂可以排加急单，质保函盖章今天就能出。另外您看咱们能不能拉一个跟现场对接的群，让施工单位也参与进来？\n项目经理-张工 14:41\n可以，我拉一下我们工程部负责现场的王总，你们在群里直接对一下交货节点和技术接口。我把公司的王总也拉进群，一会儿由他协调具体的事情。`,
+                signals: {
+                    sig_cases: true,
+                    sig_warranty: true,
+                    sig_design: true,
+                    sig_leadtime: true,
+                    sig_terms: false,
+                    sig_boss: true,
+                    sig_survey: true,
+                    sig_stalled: false,
+                    sig_nobudget: false,
+                    sig_noboss: false,
+                    sig_ghosted: false
+                },
+                gates: {
+                    gate_demand: true,
+                    gate_budget: true,
+                    gate_exists: true,
+                    gate_competitor: false,
+                    gate_decision: true
+                }
+            },
+            bait_intent: {
+                text: `采购助理-小李 10:15\n陈总，之前拿到的我们这个星级大酒店的强电系统图你看过了吧？能把所有回路的智能控制器、智能调光箱的点位配线全在图纸里深化画一下不？\n陈总 10:18\n李助理，深化图我们工程师可以帮出，不过需要您配合了解下咱们酒店项目的预算额度？另外大概什么时候招标，我们怎么对接王总呢？\n采购助理-小李 10:22\n预算这个我们领导没定呢，你先把图画出来我们看看专不专业。我们不急，什么时候招标后面等通知就行了，领导挺忙的，现在先不加微信了。\n陈总 10:25\n好的，那李助理，咱们明天能去现场看一眼实际线管预埋情况吗？\n采购助理-小李 10:28\n这个等我们看完了你们做的深化设计配置单和底价再说，你们之前发的那几款控制器的全套PDF产品资质和产品说明书再发一份来，另外那版配电箱的设计图也先发一份原图。`,
+                signals: {
+                    sig_cases: false,
+                    sig_warranty: false,
+                    sig_design: true,
+                    sig_leadtime: false,
+                    sig_terms: false,
+                    sig_boss: false,
+                    sig_survey: false,
+                    sig_stalled: true,
+                    sig_nobudget: true,
+                    sig_noboss: true,
+                    sig_ghosted: false
+                },
+                gates: {
+                    gate_demand: true,
+                    gate_budget: false,
+                    gate_exists: false,
+                    gate_competitor: false,
+                    gate_decision: false
+                }
+            }
+        };
+
+        // 初始化
+        window.onload = function() {
+            lucide.createIcons();
+            
+            // 尝试从 localStorage 获取已存 key
+            const savedKey = localStorage.getItem("glm_api_key");
+            if (savedKey) {
+                apiKey = savedKey;
+                document.getElementById("apiKeyBtnText").innerText = "GLM Key 已配置";
+                document.getElementById("apiKeyInput").value = savedKey;
+            }
+            
+            // 初始载入高意向模板
+            loadTemplate('high_intent');
+        };
+
+        // 切换 API 密钥配置框
+        function toggleApiKeyModal() {
+            const modal = document.getElementById("apiKeyModal");
+            modal.classList.toggle("hidden");
+        }
+
+        // 保存 API 密钥
+        function saveApiKey() {
+            const val = document.getElementById("apiKeyInput").value.trim();
+            apiKey = val;
+            localStorage.setItem("glm_api_key", val);
+            toggleApiKeyModal();
+            
+            const btnText = document.getElementById("apiKeyBtnText");
+            if (val) {
+                btnText.innerText = "GLM Key 已配置";
+                showToast("API Key 保存成功！", "check-circle");
+            } else {
+                btnText.innerText = "设置 GLM API Key";
+                showToast("API Key 已清除！", "info");
+            }
+        }
+
+        // 显示自定义 Toast
+        function showToast(message, iconName = "info") {
+            const toast = document.getElementById("toast");
+            const toastMsg = document.getElementById("toastMessage");
+            const toastIcon = document.getElementById("toastIcon");
+            
+            toastMsg.innerText = message;
+            toastIcon.setAttribute("data-lucide", iconName);
+            lucide.createIcons();
+            
+            toast.classList.remove("hidden");
+            setTimeout(() => {
+                toast.classList.add("hidden");
+            }, 3000);
+        }
+
+        // 复制到剪贴板功能 (使用过时但兼容性强的 document.execCommand)
+        function copyToClipboard(elementId) {
+            const el = document.getElementById(elementId);
+            if (el.classList.contains("hidden")) {
+                showToast("没有生成可以复制的内容！", "alert-triangle");
+                return;
+            }
+            
+            const range = document.createRange();
+            range.selectNode(el);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            try {
+                document.execCommand('copy');
+                showToast("诊断书已复制到剪贴板！", "check");
+            } catch (err) {
+                showToast("复制失败，请手动选择复制", "x-circle");
+            }
+            window.getSelection().removeAllRanges();
+        }
+
+        // 载入模板
+        function loadTemplate(key) {
+            const tmpl = templates[key];
+            if (!tmpl) return;
+
+            document.getElementById("chatInput").value = tmpl.text;
+
+            // 设值信号
+            for (const sigId in tmpl.signals) {
+                const el = document.getElementById(sigId);
+                if (el) el.checked = tmpl.signals[sigId];
+            }
+
+            // 设值闸门
+            for (const gateId in tmpl.gates) {
+                const el = document.getElementById(gateId);
+                if (el) el.checked = tmpl.gates[gateId];
+            }
+
+            calculateScores();
+            
+            // 重设 AI 面板到初始提示
+            document.getElementById("aiPlaceholder").classList.remove("hidden");
+            document.getElementById("aiAnalysisOutput").classList.add("hidden");
+            showToast("成功载入微信聊天诊断模版！", "file-text");
+        }
+
+        // 状态机实时分值计算逻辑
+        function calculateScores() {
+            // 获取信号
+            const sig_cases = document.getElementById("sig_cases").checked;
+            const sig_warranty = document.getElementById("sig_warranty").checked;
+            const sig_design = document.getElementById("sig_design").checked;
+            const sig_leadtime = document.getElementById("sig_leadtime").checked;
+            const sig_terms = document.getElementById("sig_terms").checked;
+            const sig_boss = document.getElementById("sig_boss").checked;
+            const sig_survey = document.getElementById("sig_survey").checked;
+
+            // 风险/拖延信号
+            const sig_stalled = document.getElementById("sig_stalled").checked;
+            const sig_nobudget = document.getElementById("sig_nobudget").checked;
+            const sig_noboss = document.getElementById("sig_noboss").checked;
+            const sig_ghosted = document.getElementById("sig_ghosted").checked;
+
+            // 获取报价闸门
+            const gate_demand = document.getElementById("gate_demand").checked;
+            const gate_budget = document.getElementById("gate_budget").checked;
+            const gate_exists = document.getElementById("gate_exists").checked;
+            const gate_competitor = document.getElementById("gate_competitor").checked;
+            const gate_decision = document.getElementById("gate_decision").checked;
+
+            // --------------------
+            // 维度 1: 意向度 (想不想买)
+            // --------------------
+            let desire = 10;
+            if (sig_cases) desire += 25;
+            if (sig_warranty) desire += 30;
+            if (sig_design) desire += 35; // 限制其不要溢出太多
+            if (desire > 100) desire = 100;
+
+            // --------------------
+            // 维度 2: 紧迫度 (急不急)
+            // --------------------
+            let urgency = 10;
+            if (sig_leadtime) urgency += 35;
+            if (sig_terms) urgency += 55;
+            if (urgency > 100) urgency = 100;
+
+            // --------------------
+            // 维度 3: 决策权 (能不能拍板)
+            // --------------------
+            let authority = 10;
+            if (sig_boss) authority += 60;
+            if (sig_survey) authority += 30;
+            if (sig_noboss) authority -= 20;
+            if (authority > 100) authority = 100;
+            if (authority < 0) authority = 0;
+
+            // --------------------
+            // 维度 4: 推进度 (是否在前进)
+            // --------------------
+            let progress = 10;
+            if (sig_survey) progress += 40;
+            if (sig_design) progress += 30;
+            if (sig_cases) progress += 20;
+            if (sig_stalled) progress -= 30;
+            if (progress > 100) progress = 100;
+            if (progress < 0) progress = 0;
+
+            // --------------------
+            // 维度 5: 风险度 (是否在吊着你)
+            // --------------------
+            let risk = 0;
+            if (sig_stalled) risk += 40;
+            if (sig_nobudget) risk += 50;
+            if (sig_noboss) risk += 35;
+            if (sig_ghosted) risk += 45;
+            if (risk > 100) risk = 100;
+
+            // 更新 UI 的评分进度条与分值
+            updateScoreBar("desire", desire);
+            updateScoreBar("urgency", urgency);
+            updateScoreBar("authority", authority);
+            updateScoreBar("progress", progress);
+            updateScoreBar("risk", risk);
+
+            // --------------------
+            // 报价闸门逻辑计算
+            // --------------------
+            const isGateUnlocked = gate_demand && gate_budget && gate_exists && gate_competitor && gate_decision;
+            const gateStatusText = document.getElementById("gateStatusText");
+            const gateLockIcon = document.getElementById("gateLockIcon");
+
+            if (isGateUnlocked) {
+                gateStatusText.innerText = "✅ 允许对外报价";
+                gateStatusText.className = "text-[11px] px-2 py-0.5 rounded font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                gateLockIcon.className = "w-4 h-4 text-emerald-400";
+                gateLockIcon.setAttribute("data-lucide", "lock-open");
+            } else {
+                gateStatusText.innerText = "🚨 强制拦截报价";
+                gateStatusText.className = "text-[11px] px-2 py-0.5 rounded font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20";
+                gateLockIcon.className = "w-4 h-4 text-rose-500";
+                gateLockIcon.setAttribute("data-lucide", "lock");
+            }
+
+            // --------------------
+            // 红旗警报逻辑计算
+            // --------------------
+            const flagStatusText = document.getElementById("flagStatusText");
+            const flagMessageContainer = document.getElementById("flagMessageContainer");
+            let triggeredFlags = [];
+
+            if (sig_nobudget) triggeredFlags.push("白嫖倾向：疯狂白嫖系统深化方案，却不透露预算和合同量级。");
+            if (sig_noboss) triggeredFlags.push("高危陪标：底层联系人恶意遮蔽决策高管，不透露真实审批决策链。");
+            if (sig_ghosted) triggeredFlags.push("流标风控：项目关键推进周期，微信回复极慢甚至长期失联。");
+            if (risk > 60) triggeredFlags.push("状态机风控：系统整体被动博弈指数极高，需降级止损。");
+
+            if (triggeredFlags.length > 0) {
+                flagStatusText.innerText = `🚨 触发 ${triggeredFlags.length} 项红旗警报`;
+                flagStatusText.className = "text-[11px] px-2 py-0.5 rounded font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20";
+                
+                let flagsHtml = `<div class="space-y-1.5 overflow-y-auto max-h-[100px] pr-1">`;
+                triggeredFlags.forEach(msg => {
+                    flagsHtml += `
+                        <div class="flex items-start space-x-1.5 text-[10px] text-rose-300 bg-rose-500/5 border border-rose-500/10 px-2 py-1.5 rounded">
+                            <span class="text-rose-500 mt-0.5 font-bold">●</span>
+                            <span>${msg}</span>
+                        </div>
+                    `;
+                });
+                flagsHtml += `</div>`;
+                flagMessageContainer.innerHTML = flagsHtml;
+            } else {
+                flagStatusText.innerText = "安全";
+                flagStatusText.className = "text-[11px] px-2 py-0.5 rounded font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                flagMessageContainer.innerHTML = `
+                    <div class="text-xs text-slate-500 text-center py-4 flex flex-col items-center justify-center space-y-1">
+                        <i data-lucide="shield" class="w-8 h-8 text-slate-700"></i>
+                        <span>暂无红旗风险事件触发</span>
+                    </div>
+                `;
+            }
+
+            // --------------------
+            // 销售综合决策引擎输出
+            // --------------------
+            const decisionBadge = document.getElementById("finalDecisionBadge");
+            let finalDecision = "继续常规跟进";
+            let badgeClass = "bg-sky-500/10 border-sky-500/20 text-sky-400";
+            let decisionIcon = "circle-dot";
+
+            if (risk > 60 || sig_nobudget) {
+                finalDecision = "停止核心投入 (降级防白嫖)";
+                badgeClass = "bg-rose-500/10 border-rose-500/20 text-rose-400";
+                decisionIcon = "skull";
+            } else if (isGateUnlocked && desire >= 75 && urgency >= 75) {
+                finalDecision = "立即报价并推进商务锁单";
+                badgeClass = "bg-emerald-500/10 border-emerald-500/20 text-emerald-400";
+                decisionIcon = "zap";
+            } else if (desire >= 60 && (authority < 50 || urgency < 50)) {
+                finalDecision = "重点突破：攻关关键拍板人";
+                badgeClass = "bg-amber-500/10 border-amber-500/20 text-amber-400";
+                decisionIcon = "swords";
+            } else if (sig_stalled) {
+                finalDecision = "变换推进方式或低频人情关系维护";
+                badgeClass = "bg-violet-500/10 border-violet-500/20 text-violet-400";
+                decisionIcon = "coffee";
+            }
+
+            decisionBadge.innerHTML = `<i data-lucide="${decisionIcon}" class="w-4 h-4"></i> <span>${finalDecision}</span>`;
+            decisionBadge.className = `px-3.5 py-1.5 rounded-full text-xs font-bold border flex items-center gap-1.5 ${badgeClass}`;
+
+            lucide.createIcons();
+        }
+
+        // 统一更新评分条工具
+        function updateScoreBar(key, value) {
+            document.getElementById(`score_${key}`).innerText = `${value}%`;
+            const bar = document.getElementById(`bar_${key}`);
+            bar.style.width = `${value}%`;
+            
+            // 风险度颜色微调
+            if (key === 'risk') {
+                if (value > 60) {
+                    bar.className = "bg-rose-500 h-full rounded-full transition-all duration-500";
+                } else if (value > 30) {
+                    bar.className = "bg-amber-500 h-full rounded-full transition-all duration-500";
+                } else {
+                    bar.className = "bg-emerald-500 h-full rounded-full transition-all duration-500";
+                }
+            }
+        }
+
+        // 本地规则引擎手动触发
+        function runLocalEngine() {
+            calculateScores();
+            
+            const chatLog = document.getElementById("chatInput").value.trim();
+            if (!chatLog) {
+                showToast("您还没有粘贴任何微信聊天历史！", "alert-triangle");
+                return;
+            }
+            
+            // 扫描聊天记录中的核心关键词，并自动同步更新复选框
+            let hasCases = /案例|业绩|画册|产品介绍|做过|项目/i.test(chatLog);
+            let hasWarranty = /质保|售后|合规|检测报告|合格证|质保金|质保函/i.test(chatLog);
+            let hasDesign = /深化|设计|图纸|系统图|配线|回路|箱图/i.test(chatLog);
+            let hasLeadtime = /交期|工期|排产|出厂|几天|两周|送货/i.test(chatLog);
+            let hasTerms = /付款|预付|进度款|账期|开票|结算/i.test(chatLog);
+            let hasBoss = /拉一下|加微信|拉群|王总|陈总|高管|领导|负责人/i.test(chatLog);
+            let hasStalled = /再看看|等我们|研究一下|后续联系|比较忙/i.test(chatLog);
+            let hasNoBudget = /领导没定|保密|价格不急|先不出价格/i.test(chatLog);
+
+            if (hasCases) document.getElementById("sig_cases").checked = true;
+            if (hasWarranty) document.getElementById("sig_warranty").checked = true;
+            if (hasDesign) document.getElementById("sig_design").checked = true;
+            if (hasLeadtime) document.getElementById("sig_leadtime").checked = true;
+            if (hasTerms) document.getElementById("sig_terms").checked = true;
+            if (hasBoss) document.getElementById("sig_boss").checked = true;
+            if (hasStalled) document.getElementById("sig_stalled").checked = true;
+            if (hasNoBudget) document.getElementById("sig_nobudget").checked = true;
+
+            calculateScores();
+            
+            // 生成本地推断报告
+            renderLocalReport();
+            showToast("本地信号特征提取成功并已对齐计算", "check-circle");
+        }
+
+        // 本地渲染基本报告
+        function renderLocalReport() {
+            document.getElementById("aiPlaceholder").classList.add("hidden");
+            const output = document.getElementById("aiAnalysisOutput");
+            output.classList.remove("hidden");
+
+            const finalDecision = document.getElementById("finalDecisionBadge").innerText;
+            const desire = document.getElementById("score_desire").innerText;
+            const urgency = document.getElementById("score_urgency").innerText;
+            const authority = document.getElementById("score_authority").innerText;
+            const progress = document.getElementById("score_progress").innerText;
+            const risk = document.getElementById("score_risk").innerText;
+
+            let warningHtml = "";
+            if (parseInt(risk) > 50) {
+                warningHtml = `
+                    <div class="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-300">
+                        <strong class="text-sm">🚨 高危风控提示：</strong>
+                        本项目目前表现出明显的白嫖或拖延倾向。请严守报价闸门，不提供DWG原版深化设计图纸。
+                    </div>
+                `;
+            } else {
+                warningHtml = `
+                    <div class="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-300">
+                        <strong>✅ 项目态势优良：</strong> 
+                        当前博弈格局健康，继续推进实质互惠动作，稳步逼近签约。
+                    </div>
+                `;
+            }
+
+            output.innerHTML = `
+                <div class="space-y-4">
+                    ${warningHtml}
+                    <div class="p-4 bg-slate-900 border border-slate-800 rounded-lg space-y-2">
+                        <h4 class="text-sm font-bold text-sky-400">📊 规则引擎多维特征体检</h4>
+                        <ul class="space-y-1 text-xs">
+                            <li><span class="text-slate-400">意向健康度：</span><strong class="text-white">${desire}</strong> (由是否索取案例/资质/方案计算)</li>
+                            <li><span class="text-slate-400">时间紧迫度：</span><strong class="text-white">${urgency}</strong> (由是否落实交期/付款方式计算)</li>
+                            <li><span class="text-slate-400">决策网络：</span><strong class="text-white">${authority}</strong> (由是否有高管入群/现场交底计算)</li>
+                            <li><span class="text-slate-400">商务风险等级：</span><strong class="text-white">${risk}</strong> (由是否出现拖延或回避价格计算)</li>
+                        </ul>
+                    </div>
+
+                    <div class="p-4 bg-slate-900 border border-slate-800 rounded-lg space-y-3">
+                        <h4 class="text-sm font-bold text-sky-400">🎯 B2B销售总监局势判定</h4>
+                        <div>
+                            <span class="text-[11px] text-slate-400 uppercase font-bold tracking-wider">当前建议策略</span>
+                            <p class="text-sm font-bold text-amber-400 mt-0.5">${finalDecision}</p>
+                        </div>
+                        <div>
+                            <span class="text-[11px] text-slate-400 uppercase font-bold tracking-wider">本地推荐行动纲领</span>
+                            <p class="text-xs text-slate-300 mt-1">
+                                ${parseInt(risk) > 50 
+                                ? "启动反白嫖防御姿态。拒绝单向提交未经过滤的高价值技术清单及深化原版图纸。通过索要『项目立项书』或『现场强弱电系统总图纸』反向测试对方配合程度与项目真实性。" 
+                                : "乘胜追击。目前客户意愿高涨，立即将微信交流成果向『正式拜访/样机现场演示/邀约参观展厅』转化，快速挤占竞争对手空间，并对齐主控室等关键配置参数。"}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-slate-900 border border-slate-800 rounded-lg space-y-2">
+                        <div class="flex justify-between items-center mb-1">
+                            <h4 class="text-sm font-bold text-sky-400">💬 本地防御/探针话术模板</h4>
+                            <span class="text-[9px] bg-slate-800 border border-slate-700 text-slate-400 px-1.5 py-0.5 rounded">免大模型算力</span>
+                        </div>
+                        <p class="text-slate-300 italic">“张工，咱们这款智能调光模块的深度配置方案我们已经开始着手做了。为了配合你们现场吊顶的施工节点，您看下周二咱们工程师到现场对一下配电箱的强电排产图纸可以吗？我们顺便把样机带到现场给各位领导调试一下，王总那边也顺便帮我们对齐一下方案。”</p>
+                    </div>
+
+                    <div class="p-3 bg-amber-500/5 border border-amber-500/10 rounded text-[11px] text-amber-400/80 flex items-center gap-1">
+                        <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                        提示：想要获得极具商业智慧与人情世故的深度大模型分析，请在左上方填入 API Key，并点击“AI 销售总监诊断”。
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // 调用 GLM-4.7-Flash 销售总监大脑
+        async function triggerAiDirector() {
+            const chatLog = document.getElementById("chatInput").value.trim();
+            if (!chatLog) {
+                showToast("您还没有粘贴任何微信聊天历史！", "alert-triangle");
+                return;
+            }
+
+            // 获取实时状态机数据
+            const desire = document.getElementById("score_desire").innerText;
+            const urgency = document.getElementById("score_urgency").innerText;
+            const authority = document.getElementById("score_authority").innerText;
+            const progress = document.getElementById("score_progress").innerText;
+            const risk = document.getElementById("score_risk").innerText;
+            const isGateUnlocked = document.getElementById("gate_demand").checked && 
+                                   document.getElementById("gate_budget").checked && 
+                                   document.getElementById("gate_exists").checked && 
+                                   document.getElementById("gate_competitor").checked && 
+                                   document.getElementById("gate_decision").checked;
+
+            const finalDecision = document.getElementById("finalDecisionBadge").innerText;
+
+            // 显示加载状态
+            document.getElementById("aiPlaceholder").classList.add("hidden");
+            const loadingEl = document.getElementById("aiLoading");
+            const outputEl = document.getElementById("aiAnalysisOutput");
+            loadingEl.classList.remove("hidden");
+            outputEl.classList.add("hidden");
+
+            // 载入步骤提示
+            const stages = [
+                "正在读取本地提取的销售信号与多维分值...",
+                "正在向 GLM-4.7-Flash 神经元加载项目博弈态势模型...",
+                "正在深度诊断对方采购意向与拖延诡计...",
+                "正在撰写攻防推拉、极具情商的精准微信回复方案..."
+            ];
+
+            let stageIdx = 0;
+            const stageInterval = setInterval(() => {
+                if (stageIdx < stages.length) {
+                    document.getElementById("loadingStage").innerText = stages[stageIdx];
+                    stageIdx++;
+                }
+            }, 1000);
+
+            // API 请求准备
+            const systemPrompt = `您是一位在大型弱电智能化工程、智能照明系统集成等B2B场景中摸爬滚打了20年的顶尖销售总监。您的职责是根据输入的微信聊天记录和销售五维状态机评分，产出一份深刻洞察人情世故、防白嫖、严控节奏的高端商机诊断意见书。您的风格是不卑不亢、专业睿智、世故得体、直切核心，绝非敷衍的机械客服客服。`;
+
+            const promptText = `
+### 销售状态机计算数据：
+* 想不想买 (意向度)：${desire}
+* 急不急 (紧迫度)：${urgency}
+* 能不能拍板 (决策权)：${authority}
+* 是否在前进 (推进度)：${progress}
+* 是否在吊着你 (风险度)：${risk}
+* 报价闸门核验状态：${isGateUnlocked ? "✅ 允许报价" : "🚨 强制拦截报价 (MEDDPICC指标未完备)"}
+* 本地规则引擎判定：${finalDecision}
+
+### 微信原始聊天日志：
+"""
+${chatLog}
+"""
+
+请基于上述博弈态势和原始微信聊天记录，在不超过600字的紧凑篇幅内输出以下结构化的专业销售诊断。注意直接输出结果，保持页面排版高贵大气、严谨：
+
+#### 🚨 1. 商机底层心理学诊断
+* 从“言语”与“行迹”的偏差中，一针见血分析该客户的真实算盘是什么（例如：是真的在赶工期，还是在利用我们做市场调研陪跑，或是疯狂套取深化设计配置方案以拿去压榨同行）。
+
+#### ⚖️ 2. 报价闸门决议与风控
+* 基于五维状态，明确批复此时该“允许报价”还是“严防死守”。
+* 若拦截，说明如果现在报价会死在什么坑里，并指明要攻克的 MEDDPICC 要素。
+
+#### 🎯 3. 下一步精准攻防战术
+* 具体的下一步目标是什么，微信上应当如何与对方斡旋。
+
+#### 💬 4. 攻防双效回复话术建议
+* **【主推高情商推进话术】**：用于以不卑不亢、专业周全的语气，逼对方引荐关键人或共同迈出推进动作的微信话术。
+* **【备用推脱/探针话术】**：用于客户强行逼迫报价或要DWG图纸、但我方处于劣势时的优雅话术。
+`;
+
+            // 调用接口
+            try {
+                const responseText = await callGLMAPI(systemPrompt, promptText);
+                clearInterval(stageInterval);
+                loadingEl.classList.add("hidden");
+                outputEl.classList.remove("hidden");
+                
+                // 将 Markdown 转换为优雅的 HTML（简单替换，配合 Tailwind 类）
+                const formattedHtml = parseMarkdownToHtml(responseText);
+                outputEl.innerHTML = formattedHtml;
+                showToast("AI 销售总监会诊完毕！", "sparkles");
+            } catch (err) {
+                clearInterval(stageInterval);
+                loadingEl.classList.add("hidden");
+                outputEl.classList.remove("hidden");
+                outputEl.innerHTML = `
+                    <div class="p-4 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-300 text-xs space-y-3">
+                        <h4 class="font-bold flex items-center gap-1.5"><i data-lucide="alert-circle" class="w-4 h-4"></i> 调用 AI 失败，自动切换为本地规则诊断：</h4>
+                        <p class="leading-relaxed">异常信息: ${err.message}</p>
+                        <p class="leading-relaxed">请检查您的 GLM API 密钥是否设置正确（智谱开放平台：open.bigmodel.cn），或网络链接是否通畅。本地状态机运行机制依然100%可用。</p>
+                        <button onclick="runLocalEngine()" class="mt-2 py-1.5 px-3 bg-rose-600 hover:bg-rose-500 text-white rounded text-[11px] font-medium transition">立即执行本地诊断</button>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        // 简易 Markdown-to-HTML 解析器（满足输出美观程度）
+        function parseMarkdownToHtml(md) {
+            let html = md;
+            
+            // 标题替换为精美的卡片布局
+            html = html.replace(/#### 🚨 1. 商机底层心理学诊断/g, `
+                <div class="mb-4 bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+                    <h4 class="text-xs font-bold text-rose-400 tracking-wider uppercase flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> 1. 商机底层心理学诊断</h4>
+            `);
+            html = html.replace(/#### ⚖️ 2. 报价闸门决议与风控/g, `
+                </div>
+                <div class="mb-4 bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+                    <h4 class="text-xs font-bold text-amber-400 tracking-wider uppercase flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> 2. 报价闸门决议与风控</h4>
+            `);
+            html = html.replace(/#### 🎯 3. 下一步精准攻防战术/g, `
+                </div>
+                <div class="mb-4 bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+                    <h4 class="text-xs font-bold text-sky-400 tracking-wider uppercase flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span> 3. 下一步精准攻防战术</h4>
+            `);
+            html = html.replace(/#### 💬 4. 攻防双效回复话术建议/g, `
+                </div>
+                <div class="mb-4 bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <h4 class="text-xs font-bold text-emerald-400 tracking-wider uppercase flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 4. 攻防双效回复话术建议</h4>
+            `);
+
+            // 处理话术重点包裹
+            html = html.replace(/【主推高情商推进话术】/g, `<div class="mt-2 text-[11px] font-bold text-emerald-400">💬 主推高情商推进话术</div><div class="bg-emerald-950/20 border border-emerald-900/40 p-3 rounded-lg text-slate-200 text-xs italic mt-1 leading-relaxed">`);
+            html = html.replace(/【备用推脱\/探针话术】/g, `</div><div class="mt-3 text-[11px] font-bold text-amber-400">🛡️ 备用推脱/探针话术</div><div class="bg-amber-950/20 border border-amber-900/40 p-3 rounded-lg text-slate-200 text-xs italic mt-1 leading-relaxed">`);
+
+            // 关闭最后一个 div 标签
+            html += `</div></div>`;
+
+            // 去除多余标题
+            html = html.replace(/```/g, '');
+
+            // 格式化段落及加粗
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>');
+            html = html.replace(/\*(.*?)\r?\n/g, '<li class="ml-4 list-disc text-slate-300 py-0.5">$1</li>');
+
+            return html;
+        }
+
+        // 调用 GLM-4.7-Flash API（智谱 OpenAI 兼容接口，永久免费）
+        async function callGLMAPI(systemPrompt, userQuery) {
+            const finalKey = apiKey || "";
+            if (!finalKey) {
+                throw new Error("请先设置智谱 GLM API Key（open.bigmodel.cn 注册免费获取）");
+            }
+            const endpoint = `https://open.bigmodel.cn/api/paas/v4/chat/completions`;
+
+            const payload = {
+                model: "glm-4.7-flash",
+                messages: [
+                    { role: "system", content: systemPrompt },
+                    { role: "user", content: userQuery }
+                ],
+                max_tokens: 2048,
+                temperature: 0.7
+            };
+
+            let retries = 5;
+            let delay = 1000;
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${finalKey}`
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errBody = await response.text();
+                        throw new Error(`HTTP ${response.status}: ${errBody}`);
+                    }
+
+                    const result = await response.json();
+                    const extractedText = result.choices?.[0]?.message?.content;
+                    if (!extractedText) {
+                        throw new Error("API 响应体解析失败，未提取到正文文本内容。");
+                    }
+                    return extractedText;
+
+                } catch (error) {
+                    if (i === retries - 1) {
+                        throw error;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+    </script>
+
+</body>
+</html>
