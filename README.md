@@ -1,2 +1,80 @@
 # b2b-sales-signal-analyzer
-B2B工程销售五维状态机分析工具 — 弱电/智能照明行业防白嫖、防陪跑、AI辅助攻防话术。B2B Engineering Sales Five-Dimensional State Machine Analysis Tool — Anti-freeloading, anti-loan sharking, and AI-assisted attack and defense sales techniques for the low-voltage/intelligent lighting industry
+B2B工程销售五维状态机分析工具 — 弱电/智能照明行业防白嫖、防陪跑、AI辅助攻防话术。
+B2B Engineering Sales Five-Dimensional State Machine Analysis Tool — Anti-freeloading, anti-loan sharking, and AI-assisted attack and defense sales techniques for the low-voltage/intelligent lighting industry
+# B2B工程销售五维状态机分析系统
+
+> 基于"行为信号提取"而非直觉猜测的商机风控工具，专为弱电、智能照明、楼控系统集成行业设计。
+
+🔗 **在线使用：[点击直接打开工具](https://sunvodka.github.io/b2b-sales-signal-analyzer)**
+
+---
+
+## 这个工具解决什么问题
+
+跑工程的人都知道：最怕的不是没单子，是把时间和图纸白白耗在假客户身上。
+
+这个工具帮你用行为信号而非主观感觉，判断：
+- 这个客户到底想不想买
+- 现在该不该报价
+- 对方是在真推进还是在套方案
+
+---
+
+## 核心功能
+
+### 五维状态机评分
+把甲方微信聊天记录中的具体行为量化为五个维度：
+
+| 维度 | 含义 | 典型信号 |
+|------|------|----------|
+| 意向度 | 想不想买 | 主动问质保、付款方式、交期 |
+| 紧迫度 | 急不急 | 卡工期节点、催排产 |
+| 决策权 | 能不能拍板 | 高管是否进群、谁在对接 |
+| 推进度 | 是否在前进 | 约了勘查、落实了交底 |
+| 风险度 | 是否在白嫖 | 只要图纸不谈钱、三次无实质回复 |
+
+### 报价闸门（MEDDPICC）
+五个商业要素未全部探明前，系统强制拦截报价建议，避免过早亮底牌。
+
+### AI销售总监会诊
+粘入微信聊天记录，结合状态机评分，自动输出：
+- 客户真实算盘诊断
+- 攻防战术建议
+- 高情商微信回复话术（推进版 + 探针版）
+
+---
+
+## 使用方法
+
+**1. 打开工具**
+直接点击上方在线链接，浏览器打开即用，无需安装任何软件。
+
+**2. 获取免费 API Key（解锁AI会诊）**
+- 前往 [智谱开放平台](https://open.bigmodel.cn) 注册账号
+- 创建 API Key（GLM-4.7-Flash 模型永久免费，无需付费）
+- 在工具右上角填入 Key
+
+**3. 开始分析**
+- 粘贴微信聊天记录
+- 勾选识别到的行为信号
+- 点击「AI销售总监会诊」
+
+---
+
+## 数据安全
+
+- 工具完全在浏览器本地运行
+- 聊天记录不经过任何第三方服务器
+- API Key 仅保存在你自己的浏览器本地存储中
+
+---
+
+## 适用行业
+B2B Sales 销售类
+
+
+---
+
+## License
+
+MIT — 免费使用，欢迎转发给同行。
